@@ -1,0 +1,28 @@
+stages:
+  - test
+
+variables:
+  GIT_STRATEGY: fetch
+  GIT_SUBMODULE_STRATEGY: none
+  ARCH_TESTS_PROJECT_PATH: zju-arch/ta/arch-tests-sp26.git
+  ARCH_TESTS_DIR: .arch-tests
+  SIM_CHECK_IMAGE: git.zju.edu.cn:5050/zju-arch/ta/test-checker/sim-check:latest
+
+sim-check:
+  stage: test
+  image:
+    name: $SIM_CHECK_IMAGE
+    entrypoint: [""]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH =~ /^lab[1-6]$/'
+  script:
+    - test -n "$CI_COMMIT_BRANCH"
+    - rm -rf "$ARCH_TESTS_DIR" build
+    - git clone --depth 1 --branch "$CI_COMMIT_BRANCH" "${CI_SERVER_PROTOCOL}://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${ARCH_TESTS_PROJECT_PATH}" "$ARCH_TESTS_DIR"
+    - test -f "$ARCH_TESTS_DIR/config.toml"
+    - sim_checker --config "$ARCH_TESTS_DIR/config.toml"
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - build/
