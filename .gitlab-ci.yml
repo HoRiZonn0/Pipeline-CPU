@@ -6,7 +6,7 @@ variables:
   GIT_SUBMODULE_STRATEGY: none
   ARCH_TESTS_PROJECT_PATH: zju-arch/ta/arch-tests-sp26.git
   ARCH_TESTS_DIR: .arch-tests
-  SIM_CHECK_IMAGE: git.zju.edu.cn:5050/zju-arch/ta/test-checker/sim-check:latest
+  SIM_CHECK_IMAGE: git.zju.edu.cn:5050/zju-arch/arch-sp26/sim-check:latest
 
 sim-check:
   stage: test
