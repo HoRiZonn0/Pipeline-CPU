@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wave_config>
+   <wave_state>
+   </wave_state>
+   <db_ref_list>
+      <db_ref path="core_sim_behav.wdb" id="1">
+         <top_modules>
+            <top_module name="core_sim" />
+            <top_module name="glbl" />
+         </top_modules>
+      </db_ref>
+   </db_ref_list>
+   <zoom_setting>
+      <ZoomStartTime time="0fs"></ZoomStartTime>
+      <ZoomEndTime time="13501fs"></ZoomEndTime>
+      <Cursor1Time time="1fs"></Cursor1Time>
+   </zoom_setting>
+   <column_width_setting>
+      <NameColumnWidth column_width="276"></NameColumnWidth>
+      <ValueColumnWidth column_width="120"></ValueColumnWidth>
+   </column_width_setting>
+   <WVObjectSize size="28" />
+   <wvobject fp_name="/core_sim/clk" type="logic">
+      <obj_property name="ElementShortName">clk</obj_property>
+      <obj_property name="ObjectShortName">clk</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/pc_if" type="array">
+      <obj_property name="ElementShortName">pc_if[31:0]</obj_property>
+      <obj_property name="ObjectShortName">pc_if[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/inst_if" type="array">
+      <obj_property name="ElementShortName">inst_if[31:0]</obj_property>
+      <obj_property name="ObjectShortName">inst_if[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/pc_id" type="array">
+      <obj_property name="ElementShortName">pc_id[31:0]</obj_property>
+      <obj_property name="ObjectShortName">pc_id[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/inst_id" type="array">
+      <obj_property name="ElementShortName">inst_id[31:0]</obj_property>
+      <obj_property name="ObjectShortName">inst_id[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/pc_ex" type="array">
+      <obj_property name="ElementShortName">pc_ex[31:0]</obj_property>
+      <obj_property name="ObjectShortName">pc_ex[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/inst_ex" type="array">
+      <obj_property name="ElementShortName">inst_ex[31:0]</obj_property>
+      <obj_property name="ObjectShortName">inst_ex[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/pc_mem" type="array">
+      <obj_property name="ElementShortName">pc_mem[31:0]</obj_property>
+      <obj_property name="ObjectShortName">pc_mem[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/inst_mem" type="array">
+      <obj_property name="ElementShortName">inst_mem[31:0]</obj_property>
+      <obj_property name="ObjectShortName">inst_mem[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/pc_wb" type="array">
+      <obj_property name="ElementShortName">pc_wb[31:0]</obj_property>
+      <obj_property name="ObjectShortName">pc_wb[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/inst_wb" type="array">
+      <obj_property name="ElementShortName">inst_wb[31:0]</obj_property>
+      <obj_property name="ObjectShortName">inst_wb[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/branch_ctrl" type="logic">
+      <obj_property name="ElementShortName">branch_ctrl</obj_property>
+      <obj_property name="ObjectShortName">branch_ctrl</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/jalr_ctrl" type="logic">
+      <obj_property name="ElementShortName">jalr_ctrl</obj_property>
+      <obj_property name="ObjectShortName">jalr_ctrl</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/reg_write_ctrl" type="logic">
+      <obj_property name="ElementShortName">reg_write_ctrl</obj_property>
+      <obj_property name="ObjectShortName">reg_write_ctrl</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/mem_w_ctrl" type="logic">
+      <obj_property name="ElementShortName">mem_w_ctrl</obj_property>
+      <obj_property name="ObjectShortName">mem_w_ctrl</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/mio_ctrl" type="logic">
+      <obj_property name="ElementShortName">mio_ctrl</obj_property>
+      <obj_property name="ObjectShortName">mio_ctrl</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/alu_src_a_ctrl" type="logic">
+      <obj_property name="ElementShortName">alu_src_a_ctrl</obj_property>
+      <obj_property name="ObjectShortName">alu_src_a_ctrl</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/alu_src_b_ctrl" type="logic">
+      <obj_property name="ElementShortName">alu_src_b_ctrl</obj_property>
+      <obj_property name="ObjectShortName">alu_src_b_ctrl</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/data_to_reg_ctrl" type="logic">
+      <obj_property name="ElementShortName">data_to_reg_ctrl</obj_property>
+      <obj_property name="ObjectShortName">data_to_reg_ctrl</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/rs1_use_ctrl" type="logic">
+      <obj_property name="ElementShortName">rs1_use_ctrl</obj_property>
+      <obj_property name="ObjectShortName">rs1_use_ctrl</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/rs2_use_ctrl" type="logic">
+      <obj_property name="ElementShortName">rs2_use_ctrl</obj_property>
+      <obj_property name="ObjectShortName">rs2_use_ctrl</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/hazard_optype_ctrl" type="array">
+      <obj_property name="ElementShortName">hazard_optype_ctrl[1:0]</obj_property>
+      <obj_property name="ObjectShortName">hazard_optype_ctrl[1:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/imm_sel_ctrl" type="array">
+      <obj_property name="ElementShortName">imm_sel_ctrl[2:0]</obj_property>
+      <obj_property name="ObjectShortName">imm_sel_ctrl[2:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/cmp_ctrl" type="array">
+      <obj_property name="ElementShortName">cmp_ctrl[2:0]</obj_property>
+      <obj_property name="ObjectShortName">cmp_ctrl[2:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/alu_control_ctrl" type="array">
+      <obj_property name="ElementShortName">alu_control_ctrl[3:0]</obj_property>
+      <obj_property name="ObjectShortName">alu_control_ctrl[3:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/forward_ctrl_a" type="array">
+      <obj_property name="ElementShortName">forward_ctrl_a[1:0]</obj_property>
+      <obj_property name="ObjectShortName">forward_ctrl_a[1:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/forward_ctrl_b" type="array">
+      <obj_property name="ElementShortName">forward_ctrl_b[1:0]</obj_property>
+      <obj_property name="ObjectShortName">forward_ctrl_b[1:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/core_sim/Core/forward_ctrl_ls" type="logic">
+      <obj_property name="ElementShortName">forward_ctrl_ls</obj_property>
+      <obj_property name="ObjectShortName">forward_ctrl_ls</obj_property>
+   </wvobject>
+</wave_config>

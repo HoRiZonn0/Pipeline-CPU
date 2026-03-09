@@ -1,0 +1,4 @@
+[submodule ".arch-tests-lab1"]
+	path = .arch-tests-lab1
+	url = git@git.zju.edu.cn:zju-arch/ta/arch-tests-sp26.git
+	branch = lab1
