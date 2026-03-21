@@ -17,12 +17,12 @@ module cmp_32 (
 
     always @(*) begin
         case (ctrl)
-            CMP_EQ:  c = ; // to fill sth. in
-            CMP_NE:  c = ; // to fill sth. in
-            CMP_LT:  c = ; // to fill sth. in
-            CMP_LTU: c = ; // to fill sth. in
-            CMP_GE:  c = ; // to fill sth. in
-            CMP_GEU: c = ; // to fill sth. in
+            CMP_EQ:  c = eq;
+            CMP_NE:  c = ~eq;
+            CMP_LT:  c = lt_ext;
+            CMP_LTU: c = lt_ext;
+            CMP_GE:  c = ~lt_ext;
+            CMP_GEU: c = ~lt_ext;
             default: c = 1'b0;
         endcase
     end

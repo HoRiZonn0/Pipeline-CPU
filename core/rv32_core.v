@@ -46,6 +46,14 @@ module rv32_core (
     wire [1:0] forward_ctrl_a;
     wire [1:0] forward_ctrl_b;
 
+    // Branch prediction signals
+    wire        pred_taken;     // prediction for inst at pc_if (IF stage)
+    wire [31:0] pred_target;    // predicted target for inst at pc_if
+    wire        pred_taken_id;  // prediction that was made for inst now in ID
+    wire        branch_valid_id;
+    wire        mispredict;
+    wire [31:0] next_pc_pred;   // mux output: pred_target or pc_4_if
+
     wire pc_en_if;
     wire [31:0] pc_if;
     wire [31:0] next_pc_if;
@@ -133,12 +141,58 @@ module rv32_core (
         .c(pc_4_if)
     );
 
+    // Branch prediction: use predicted PC if taken, else pc+4
+    // On misprediction (ID resolves actual outcome), redirect to actual target
+    assign branch_valid_id = branch_ctrl;
+    // Misprediction cases:
+    // 1. Branch taken but predicted not-taken
+    // 2. Branch not-taken but predicted taken (inst in ID is a branch opcode)
+    // 3. JAL: always redirect (unconditional, target known in ID)
+    // 4. JALR: always redirect (target depends on rs1, can't predict in BTB easily)
+    wire is_branch_id = (inst_id[6:0] == 7'b1100011);
+    wire is_jal_id    = (inst_id[6:0] == 7'b1101111);
+    assign mispredict = (branch_ctrl & ~pred_taken_id) |
+                        (~branch_ctrl & pred_taken_id & is_branch_id) |
+                        is_jal_id |
+                        jalr_ctrl;
+
+    assign next_pc_pred = pred_taken ? pred_target : pc_4_if;
+
     mux2t1_32 MuxIf (
-        .i0(),  // to fill sth. in ()
-        .i1(),  // to fill sth. in ()
-        .s (),  // to fill sth. in ()
-        .o ()   // to fill sth. in ()
-    );  // to fill sth. in ()
+        .i0(next_pc_pred),
+        .i1(jump_pc_id),
+        .s (mispredict),
+        .o (next_pc_if)
+    );
+
+    bht_btb BhtBtb (
+        .clk(debug_clk),
+        .rst(rst),
+        .pc_if(pc_if),
+        .pc_id(pc_id),
+        .branch_valid(branch_valid_id),
+        .branch_taken(branch_ctrl),
+        .branch_target(jump_pc_id),
+        .pred_taken(pred_taken),
+        .pred_target(pred_target)
+    );
+
+    // Register the prediction made for the instruction now in ID
+    // (prediction was made when that instruction was in IF)
+    reg pred_taken_id_reg;
+    always @(posedge debug_clk or posedge rst) begin
+        if (rst)
+            pred_taken_id_reg <= 1'b0;
+        else if (reg_fd_en) begin
+            if (reg_fd_stall)
+                pred_taken_id_reg <= pred_taken_id_reg;
+            else if (reg_fd_flush)
+                pred_taken_id_reg <= 1'b0;
+            else
+                pred_taken_id_reg <= pred_taken;
+        end
+    end
+    assign pred_taken_id = pred_taken_id_reg;
 
     ram_inst InstructionRam (
         .addr(pc_if),
@@ -198,21 +252,21 @@ module rv32_core (
     );
 
     mux4t1_32 MuxForwardA (
-        .i0(),
-        .i1(),
-        .i2(),
-        .i3(),  //to fill sth. in ()
-        .s (),
-        .o ()
+        .i0(rs1_data_reg),
+        .i1(alu_out_mem),
+        .i2(write_data_wb),
+        .i3(32'd0),
+        .s (forward_ctrl_a),
+        .o (rs1_data_id)
     );
 
     mux4t1_32 MuxForwardB (
-        .i0(),
-        .i1(),
-        .i2(),
-        .i3(),  //to fill sth. in ()
-        .s (),
-        .o ()
+        .i0(rs2_data_reg),
+        .i1(alu_out_mem),
+        .i2(write_data_wb),
+        .i3(32'd0),
+        .s (forward_ctrl_b),
+        .o (rs2_data_id)
     );
 
     mux2t1_32 MuxBranchId (
@@ -238,11 +292,13 @@ module rv32_core (
     hazard_detection_unit HazardUnit (
         .clk(debug_clk),
         .branch_id(branch_ctrl),
+        .mispredict_id(mispredict),
         .rs1_use_id(rs1_use_ctrl),
         .rs2_use_id(rs2_use_ctrl),
         .hazard_optype_id(hazard_optype_ctrl),
         .rd_exe(rd_addr_ex),
         .rd_mem(rd_addr_mem),
+        .rd_wb(rd_addr_wb),
         .rs1_id(inst_id[19:15]),
         .rs2_id(inst_id[24:20]),
         .rs2_exe(rs2_addr_ex),
@@ -301,18 +357,18 @@ module rv32_core (
     );
 
     mux2t1_32 MuxAEx (
-        .i0(),
-        .i1(),
-        .s (),
-        .o ()
-    );  //to fill sth. in ()
+        .i0(rs1_data_ex),
+        .i1(pc_ex),
+        .s (alu_src_a_ex),
+        .o (alu_a_ex)
+    );  // alu_src_a: 0=rs1, 1=pc
 
     mux2t1_32 MuxBEx (
-        .i0(),
-        .i1(),
-        .s (),
-        .o ()
-    );  //to fill sth. in ()
+        .i0(rs2_data_ex),
+        .i1(imm_ex),
+        .s (alu_src_b_ex),
+        .o (alu_b_ex)
+    );  // alu_src_b: 0=rs2, 1=imm
 
     alu Alu (
         .A(alu_a_ex),
@@ -324,11 +380,11 @@ module rv32_core (
     );
 
     mux2t1_32 MuxForwardEx (
-        .i0(),
-        .i1(),
-        .s (),
-        .o ()
-    );  //to fill sth. in ()
+        .i0(rs2_data_ex),
+        .i1(write_data_wb),
+        .s (forward_ctrl_ls),
+        .o (store_data_ex)
+    );  // forward store data from WB to EX
 
     // MEM
     reg_ex_mem ExMemReg (

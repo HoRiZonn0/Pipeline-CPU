@@ -64,28 +64,28 @@ module control_unit (
     wire srli = iop & funct3_ge & funct7_base;
     wire srai = iop & funct3_ge & funct7_sub_sra;
 
-    wire beq = ;  //to fill sth. in
-    wire bne = ;  //to fill sth. in
-    wire blt = ;  //to fill sth. in
-    wire bge = ;  //to fill sth. in
-    wire bltu = ;  //to fill sth. in
-    wire bgeu = ;  //to fill sth. in
+    wire beq  = bop & (funct3 == 3'b000);
+    wire bne  = bop & (funct3 == 3'b001);
+    wire blt  = bop & (funct3 == 3'b100);
+    wire bge  = bop & (funct3 == 3'b101);
+    wire bltu = bop & (funct3 == 3'b110);
+    wire bgeu = bop & (funct3 == 3'b111);
 
-    wire lb = ;  //to fill sth. in
-    wire lh = ;  //to fill sth. in
-    wire lw = ;  //to fill sth. in
-    wire lbu = ;  //to fill sth. in
-    wire lhu = ;  //to fill sth. in
+    wire lb  = lop & (funct3 == FUNCT3_LB);
+    wire lh  = lop & (funct3 == FUNCT3_LH);
+    wire lw  = lop & (funct3 == FUNCT3_LW);
+    wire lbu = lop & (funct3 == FUNCT3_LBU);
+    wire lhu = lop & (funct3 == FUNCT3_LHU);
 
-    wire sb = ;  //to fill sth. in
-    wire sh = ;  //to fill sth. in
-    wire sw = ;  //to fill sth. in
+    wire sb = sop & (funct3 == FUNCT3_SB);
+    wire sh = sop & (funct3 == FUNCT3_SH);
+    wire sw = sop & (funct3 == FUNCT3_SW);
 
-    wire lui = ;  //to fill sth. in
-    wire auipc = ;  //to fill sth. in
+    wire lui   = (opcode == OPCODE_LUI);
+    wire auipc = (opcode == OPCODE_AUIPC);
 
-    wire jal = ;  //to fill sth. in
-    assign jalr = ;  //to fill sth. in
+    wire jal  = (opcode == OPCODE_JAL);
+    assign jalr = (opcode == OPCODE_JALR);
 
     wire r_valid = and_op | or_op | add | xor_op | sll | srl | sra | sub | slt | sltu;
     wire i_valid = andi | ori | addi | xori | slli | srli | srai | slti | sltiu;
@@ -94,7 +94,7 @@ module control_unit (
     wire s_valid = sw | sh | sb;
 
 
-    assign branch = ;  //to fill sth. in
+    assign branch = b_valid & cmp_res;
 
     assign imm_sel = {3{i_valid | jalr | l_valid}} & IMM_TYPE_I |
         {3{b_valid}} & IMM_TYPE_B |
@@ -103,11 +103,16 @@ module control_unit (
         {3{lui | auipc}} & IMM_TYPE_U;
 
 
-    assign cmp_ctrl = ;  //to fill sth. in
+    assign cmp_ctrl = {3{beq}}  & CMP_EQ  |
+        {3{bne}}  & CMP_NE  |
+        {3{blt}}  & CMP_LT  |
+        {3{bge}}  & CMP_GE  |
+        {3{bltu}} & CMP_LTU |
+        {3{bgeu}} & CMP_GEU;
 
-    assign alu_src_a = ;  //to fill sth. in
+    assign alu_src_a = auipc | jal | jalr;
 
-    assign alu_src_b = ;  //to fill sth. in
+    assign alu_src_b = i_valid | l_valid | s_valid | lui | auipc | jal | jalr;
 
     assign alu_control = {4{add | addi | l_valid | s_valid | auipc}} & ALU_ADD |
         {4{sub}} & ALU_SUB |
@@ -120,13 +125,15 @@ module control_unit (
         {4{sltu | sltiu}} & ALU_SLTU |
         {4{sra | srai}} & ALU_SRA |
         {4{jal | jalr}} & ALU_PC_PLUS_4 |
-        {4{lui}} & ALU_PASS_B;
+        {4{lui}} & ALU_B_OUT;
 
     assign data_to_reg = l_valid;
     assign reg_write = r_valid | i_valid | jal | jalr | l_valid | lui | auipc;
     assign mem_w = s_valid;
     assign mio = l_valid | s_valid;
-    assign rs1_use = ;  //to fill sth. in
-    assign rs2_use = ;  //to fill sth. in
-    assign hazard_optype = ;  //to fill sth. in
+    assign rs1_use = r_valid | i_valid | b_valid | l_valid | s_valid | jalr;
+    assign rs2_use = r_valid | b_valid | s_valid;
+    assign hazard_optype = {2{l_valid}} & HAZARD_LOAD |
+        {2{s_valid}} & HAZARD_STORE |
+        {2{r_valid | i_valid | jal | jalr | lui | auipc}} & HAZARD_ALU;
 endmodule
