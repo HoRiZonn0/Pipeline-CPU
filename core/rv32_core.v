@@ -55,6 +55,7 @@ module rv32_core (
     wire        branch_valid_id;
     wire        mispredict;
     wire [31:0] next_pc_pred;   // mux output: pred_target or pc_4_if
+    wire [31:0] redirect_pc_id;
 
     wire pc_en_if;
     wire [31:0] pc_if;
@@ -76,6 +77,7 @@ module rv32_core (
     wire [31:0] rs1_data_id;
     wire [31:0] rs2_data_id;
     wire [31:0] add_a_id;
+    wire [31:0] pc_4_id;
 
     wire reg_de_en;
     wire reg_de_flush;
@@ -159,10 +161,11 @@ module rv32_core (
                         jalr_ctrl);
 
     assign next_pc_pred = pred_taken ? pred_target : pc_4_if;
+    assign redirect_pc_id = (is_branch_id & ~branch_ctrl & pred_taken_id) ? pc_4_id : jump_pc_id;
 
     mux2t1_32 MuxIf (
         .i0(next_pc_pred),
-        .i1(jump_pc_id),
+        .i1(redirect_pc_id),
         .s (mispredict),
         .o (next_pc_if)
     );
@@ -289,6 +292,12 @@ module rv32_core (
     );
 
     wire [31:0] jump_pc_id_raw;
+    add_32 AddPcId (
+        .a(pc_id),
+        .b(32'd4),
+        .c(pc_4_id)
+    );
+
     add_32 AddJumpId (
         .a(add_a_id),
         .b(imm_out_id),
