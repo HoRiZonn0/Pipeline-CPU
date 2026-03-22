@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(command -v iverilog)",
+      "Bash(command -v verilator)",
+      "Bash(command -v yosys)"
+    ]
+  }
+}

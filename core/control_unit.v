@@ -5,6 +5,7 @@ module control_unit (
     input wire [31:0] inst,
     input wire cmp_res,
     output wire branch,
+    output wire branch_op,
     output wire alu_src_a,
     output wire alu_src_b,
     output wire data_to_reg,
@@ -93,7 +94,7 @@ module control_unit (
     wire l_valid = lw | lh | lb | lhu | lbu;
     wire s_valid = sw | sh | sb;
 
-
+    assign branch_op = b_valid;
     assign branch = b_valid & cmp_res;
 
     assign imm_sel = {3{i_valid | jalr | l_valid}} & IMM_TYPE_I |

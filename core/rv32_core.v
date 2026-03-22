@@ -28,6 +28,7 @@ module rv32_core (
     );
 
     wire branch_ctrl;
+    wire branch_op_ctrl;
     wire jalr_ctrl;
     wire reg_write_ctrl;
     wire mem_w_ctrl;
@@ -49,7 +50,8 @@ module rv32_core (
     // Branch prediction signals
     wire        pred_taken;     // prediction for inst at pc_if (IF stage)
     wire [31:0] pred_target;    // predicted target for inst at pc_if
-    wire        pred_taken_id;  // prediction that was made for inst now in ID
+    wire        pred_taken_id;   // prediction that was made for inst now in ID
+    wire [31:0] pred_target_id;  // predicted target that was made for inst now in ID
     wire        branch_valid_id;
     wire        mispredict;
     wire [31:0] next_pc_pred;   // mux output: pred_target or pc_4_if
@@ -143,7 +145,7 @@ module rv32_core (
 
     // Branch prediction: use predicted PC if taken, else pc+4
     // On misprediction (ID resolves actual outcome), redirect to actual target
-    assign branch_valid_id = branch_ctrl;
+    assign branch_valid_id = branch_op_ctrl & ~reg_fd_stall;
     // Misprediction cases:
     // 1. Branch taken but predicted not-taken
     // 2. Branch not-taken but predicted taken (inst in ID is a branch opcode)
@@ -151,10 +153,10 @@ module rv32_core (
     // 4. JALR: always redirect (target depends on rs1, can't predict in BTB easily)
     wire is_branch_id = (inst_id[6:0] == 7'b1100011);
     wire is_jal_id    = (inst_id[6:0] == 7'b1101111);
-    assign mispredict = (branch_ctrl & ~pred_taken_id) |
+    assign mispredict = ~reg_fd_stall & ((branch_ctrl & (~pred_taken_id | (pred_target_id != jump_pc_id))) |
                         (~branch_ctrl & pred_taken_id & is_branch_id) |
                         is_jal_id |
-                        jalr_ctrl;
+                        jalr_ctrl);
 
     assign next_pc_pred = pred_taken ? pred_target : pc_4_if;
 
@@ -179,20 +181,27 @@ module rv32_core (
 
     // Register the prediction made for the instruction now in ID
     // (prediction was made when that instruction was in IF)
-    reg pred_taken_id_reg;
+    reg        pred_taken_id_reg;
+    reg [31:0] pred_target_id_reg;
     always @(posedge debug_clk or posedge rst) begin
-        if (rst)
-            pred_taken_id_reg <= 1'b0;
-        else if (reg_fd_en) begin
-            if (reg_fd_stall)
-                pred_taken_id_reg <= pred_taken_id_reg;
-            else if (reg_fd_flush)
-                pred_taken_id_reg <= 1'b0;
-            else
-                pred_taken_id_reg <= pred_taken;
+        if (rst) begin
+            pred_taken_id_reg  <= 1'b0;
+            pred_target_id_reg <= 32'd0;
+        end else if (reg_fd_en) begin
+            if (reg_fd_stall) begin
+                pred_taken_id_reg  <= pred_taken_id_reg;
+                pred_target_id_reg <= pred_target_id_reg;
+            end else if (reg_fd_flush) begin
+                pred_taken_id_reg  <= 1'b0;
+                pred_target_id_reg <= 32'd0;
+            end else begin
+                pred_taken_id_reg  <= pred_taken;
+                pred_target_id_reg <= pred_target;
+            end
         end
     end
-    assign pred_taken_id = pred_taken_id_reg;
+    assign pred_taken_id  = pred_taken_id_reg;
+    assign pred_target_id = pred_target_id_reg;
 
     ram_inst InstructionRam (
         .addr(pc_if),
@@ -216,6 +225,7 @@ module rv32_core (
         .inst(inst_id),
         .cmp_res(cmp_res_id),
         .branch(branch_ctrl),
+        .branch_op(branch_op_ctrl),
         .alu_src_a(alu_src_a_ctrl),
         .alu_src_b(alu_src_b_ctrl),
         .data_to_reg(data_to_reg_ctrl),
@@ -251,20 +261,22 @@ module rv32_core (
         .imm_out(imm_out_id)
     );
 
+    wire [31:0] write_data_mem = data_to_reg_mem ? data_in_mem : alu_out_mem;
+
     mux4t1_32 MuxForwardA (
         .i0(rs1_data_reg),
-        .i1(alu_out_mem),
+        .i1(write_data_mem),
         .i2(write_data_wb),
-        .i3(32'd0),
+        .i3(alu_out_ex),
         .s (forward_ctrl_a),
         .o (rs1_data_id)
     );
 
     mux4t1_32 MuxForwardB (
         .i0(rs2_data_reg),
-        .i1(alu_out_mem),
+        .i1(write_data_mem),
         .i2(write_data_wb),
-        .i3(32'd0),
+        .i3(alu_out_ex),
         .s (forward_ctrl_b),
         .o (rs2_data_id)
     );
@@ -276,11 +288,15 @@ module rv32_core (
         .o (add_a_id)
     );
 
+    wire [31:0] jump_pc_id_raw;
     add_32 AddJumpId (
         .a(add_a_id),
         .b(imm_out_id),
-        .c(jump_pc_id)
+        .c(jump_pc_id_raw)
     );
+
+    // JALR: clear LSB per RISC-V spec
+    assign jump_pc_id = jalr_ctrl ? {jump_pc_id_raw[31:1], 1'b0} : jump_pc_id_raw;
 
     cmp_32 CmpId (
         .a(rs1_data_id),
@@ -291,6 +307,7 @@ module rv32_core (
 
     hazard_detection_unit HazardUnit (
         .clk(debug_clk),
+        .rst(rst),
         .branch_id(branch_ctrl),
         .mispredict_id(mispredict),
         .rs1_use_id(rs1_use_ctrl),
@@ -302,6 +319,9 @@ module rv32_core (
         .rs1_id(inst_id[19:15]),
         .rs2_id(inst_id[24:20]),
         .rs2_exe(rs2_addr_ex),
+        .reg_write_ex(reg_write_ex),
+        .reg_write_mem(reg_write_mem),
+        .reg_write_wb(reg_write_wb),
         .pc_en_if(pc_en_if),
         .reg_fd_en(reg_fd_en),
         .reg_fd_stall(reg_fd_stall),
