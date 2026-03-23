@@ -52,7 +52,11 @@ module rv32_core (
     wire [31:0] pred_target;    // predicted target for inst at pc_if
     wire        pred_taken_id;   // prediction that was made for inst now in ID
     wire [31:0] pred_target_id;  // predicted target that was made for inst now in ID
-    wire        branch_valid_id;
+    wire        update_valid_id;
+    wire        update_is_branch_id;
+    wire        update_is_jump_id;
+    wire        update_taken_id;
+    wire [31:0] update_target_id;
     wire        mispredict;
     wire [31:0] next_pc_pred;   // mux output: pred_target or pc_4_if
     wire [31:0] redirect_pc_id;
@@ -147,18 +151,19 @@ module rv32_core (
 
     // Branch prediction: use predicted PC if taken, else pc+4
     // On misprediction (ID resolves actual outcome), redirect to actual target
-    assign branch_valid_id = branch_op_ctrl & ~reg_fd_stall;
-    // Misprediction cases:
-    // 1. Branch taken but predicted not-taken
-    // 2. Branch not-taken but predicted taken (inst in ID is a branch opcode)
-    // 3. JAL: always redirect (unconditional, target known in ID)
-    // 4. JALR: always redirect (target depends on rs1, can't predict in BTB easily)
     wire is_branch_id = (inst_id[6:0] == 7'b1100011);
     wire is_jal_id    = (inst_id[6:0] == 7'b1101111);
-    assign mispredict = ~reg_fd_stall & ((branch_ctrl & (~pred_taken_id | (pred_target_id != jump_pc_id))) |
-                        (~branch_ctrl & pred_taken_id & is_branch_id) |
-                        is_jal_id |
-                        jalr_ctrl);
+    wire branch_mispredict_id = is_branch_id & ((branch_ctrl & (~pred_taken_id | (pred_target_id != jump_pc_id))) |
+                               (~branch_ctrl & pred_taken_id));
+    wire jal_mispredict_id = is_jal_id & (~pred_taken_id | (pred_target_id != jump_pc_id));
+    wire jalr_mispredict_id = jalr_ctrl & (~pred_taken_id | (pred_target_id != jump_pc_id));
+
+    assign update_valid_id = (is_branch_id | is_jal_id | jalr_ctrl) & ~reg_fd_stall;
+    assign update_is_branch_id = is_branch_id;
+    assign update_is_jump_id = is_jal_id | jalr_ctrl;
+    assign update_taken_id = is_branch_id ? branch_ctrl : (is_jal_id | jalr_ctrl);
+    assign update_target_id = jump_pc_id;
+    assign mispredict = ~reg_fd_stall & (branch_mispredict_id | jal_mispredict_id | jalr_mispredict_id);
 
     assign next_pc_pred = pred_taken ? pred_target : pc_4_if;
     assign redirect_pc_id = (is_branch_id & ~branch_ctrl & pred_taken_id) ? pc_4_id : jump_pc_id;
@@ -170,14 +175,18 @@ module rv32_core (
         .o (next_pc_if)
     );
 
-    bht_btb BhtBtb (
+    bht_btb #(
+        .INDEX(6)
+    ) BhtBtb (
         .clk(debug_clk),
         .rst(rst),
         .pc_if(pc_if),
         .pc_id(pc_id),
-        .branch_valid(branch_valid_id),
-        .branch_taken(branch_ctrl),
-        .branch_target(jump_pc_id),
+        .update_valid(update_valid_id),
+        .update_is_branch(update_is_branch_id),
+        .update_is_jump(update_is_jump_id),
+        .update_taken(update_taken_id),
+        .update_target(update_target_id),
         .pred_taken(pred_taken),
         .pred_target(pred_target)
     );
